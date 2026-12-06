@@ -56,7 +56,9 @@ class FoodCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      'per 100g',
+                      food.proteinPercent != null
+                          ? 'per 100g  ·  ${food.proteinPercent!.toStringAsFixed(0)}% protein'
+                          : 'per 100g',
                       style: Theme.of(context)
                           .textTheme
                           .labelSmall

@@ -220,6 +220,7 @@ class _GoalsCardState extends ConsumerState<_GoalsCard> {
   late final TextEditingController _protein;
   late final TextEditingController _fat;
   late final TextEditingController _carbs;
+  late final TextEditingController _margin;
 
   @override
   void initState() {
@@ -232,6 +233,8 @@ class _GoalsCardState extends ConsumerState<_GoalsCard> {
         text: widget.goals.fat.toStringAsFixed(0));
     _carbs = TextEditingController(
         text: widget.goals.carbs.toStringAsFixed(0));
+    _margin = TextEditingController(
+        text: widget.goals.proteinMargin.toStringAsFixed(0));
   }
 
   @override
@@ -240,6 +243,7 @@ class _GoalsCardState extends ConsumerState<_GoalsCard> {
     _protein.dispose();
     _fat.dispose();
     _carbs.dispose();
+    _margin.dispose();
     super.dispose();
   }
 
@@ -249,6 +253,9 @@ class _GoalsCardState extends ConsumerState<_GoalsCard> {
       protein: double.tryParse(_protein.text) ?? widget.goals.protein,
       fat: double.tryParse(_fat.text) ?? widget.goals.fat,
       carbs: double.tryParse(_carbs.text) ?? widget.goals.carbs,
+      proteinMargin: (double.tryParse(_margin.text) ?? widget.goals.proteinMargin)
+          .clamp(0, 100)
+          .toDouble(),
     );
     await ref.read(dailyGoalsProvider.notifier).save(goals);
     if (mounted) {
@@ -283,6 +290,16 @@ class _GoalsCardState extends ConsumerState<_GoalsCard> {
                 Expanded(
                     child: _GoalField(ctrl: _fat, label: 'Fat (g)')),
               ],
+            ),
+            const SizedBox(height: 10),
+            _GoalField(ctrl: _margin, label: 'Hit Protein margin (± g)'),
+            const Padding(
+              padding: EdgeInsets.only(top: 4),
+              child: Text(
+                'How far a whole can/scoop may miss the protein target '
+                'before Hit Protein suggests grams instead.',
+                style: TextStyle(fontSize: 11, color: Colors.white38),
+              ),
             ),
             const SizedBox(height: 14),
             SizedBox(

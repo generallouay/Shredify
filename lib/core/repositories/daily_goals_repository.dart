@@ -16,6 +16,7 @@ class DailyGoalsRepository {
         protein: (m['protein'] as num?)?.toDouble() ?? 150,
         fat: (m['fat'] as num?)?.toDouble() ?? 65,
         carbs: (m['carbs'] as num?)?.toDouble() ?? 200,
+        proteinMargin: (m['proteinMargin'] as num?)?.toDouble() ?? 10,
       );
     });
   }
@@ -26,6 +27,7 @@ class DailyGoalsRepository {
       'protein': goals.protein,
       'fat': goals.fat,
       'carbs': goals.carbs,
+      'proteinMargin': goals.proteinMargin,
     });
   }
 }

@@ -7,12 +7,15 @@ import '../../core/models/meal.dart';
 import '../../core/models/meal_entry.dart';
 import '../../core/models/meal_food_item.dart';
 import '../../core/models/macro_totals.dart';
+import '../../core/providers/daily_provider.dart';
 import '../../core/providers/foods_provider.dart';
+import '../../core/providers/settings_provider.dart';
 import '../../core/providers/meals_provider.dart';
 import '../../core/repositories/meal_repository.dart';
 import 'widgets/meal_food_item_card.dart';
 import 'widgets/meal_entry_card.dart';
 import 'widgets/meal_entry_dialog.dart';
+import 'widgets/hit_protein_sheet.dart';
 import 'widgets/measurement_dialog.dart';
 
 class MealScreen extends ConsumerStatefulWidget {
@@ -135,6 +138,47 @@ class _MealScreenState extends ConsumerState<MealScreen> {
         (i) => i.copyWith(id: const Uuid().v4(), mealId: _original?.id ?? ''),
       ));
     });
+  }
+
+  /// Protein still needed to hit the daily goal on this meal's day, counting
+  /// this meal as currently edited (unsaved changes included). Null until the
+  /// goals have loaded.
+  double? _proteinLeft({bool listen = true}) {
+    final goals = (listen
+            ? ref.watch(dailyGoalsProvider)
+            : ref.read(dailyGoalsProvider))
+        .valueOrNull;
+    if (goals == null) return null;
+    final day = DateTime(_createdAt.year, _createdAt.month, _createdAt.day);
+    final dayTotals = listen
+        ? ref.watch(dailyTotalsProvider(day))
+        : ref.read(dailyTotalsProvider(day));
+    // The saved version of this meal is already in the day's totals; swap it
+    // for the in-memory version so edits are reflected immediately.
+    final saved = _original?.totals.protein ?? 0;
+    return goals.protein - (dayTotals.protein - saved + _totals.protein);
+  }
+
+  Future<void> _hitProtein() async {
+    final margin =
+        ref.read(dailyGoalsProvider).valueOrNull?.proteinMargin ?? 10;
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: false,
+      backgroundColor: const Color(0xFF1C1C1E),
+      shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+      builder: (_) => HitProteinSheet(
+        dayRemaining: _proteinLeft(listen: false),
+        margin: margin,
+        onAdd: (item) {
+          if (!mounted) return;
+          setState(() => _items.add(item.copyWith(
+              id: const Uuid().v4(), mealId: _original?.id ?? '')));
+        },
+      ),
+    );
   }
 
   Future<void> _addEntry() async {
@@ -284,6 +328,10 @@ class _MealScreenState extends ConsumerState<MealScreen> {
 
     // Build a unified list: food items first, then entries
     final totalCount = _items.length + _entries.length;
+    final proteinLeft = _proteinLeft();
+    final hitProteinLabel = proteinLeft != null && proteinLeft > 0
+        ? 'Hit Protein  ·  ${proteinLeft.toStringAsFixed(0)}g left'
+        : 'Hit Protein';
 
     return Scaffold(
       appBar: AppBar(
@@ -320,6 +368,12 @@ class _MealScreenState extends ConsumerState<MealScreen> {
                         const Text('Nothing added yet',
                             style: TextStyle(color: Colors.white38)),
                         const SizedBox(height: 16),
+                        FilledButton.tonalIcon(
+                          onPressed: _hitProtein,
+                          icon: const Icon(Icons.fitness_center, size: 18),
+                          label: Text(hitProteinLabel),
+                        ),
+                        const SizedBox(height: 10),
                         Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
@@ -378,6 +432,17 @@ class _MealScreenState extends ConsumerState<MealScreen> {
               children: [
                 if (_hasContent) _TotalsCard(totals: _totals),
                 if (_hasContent) const SizedBox(height: 10),
+                if (_hasContent) ...[
+                  SizedBox(
+                    width: double.infinity,
+                    child: FilledButton.tonalIcon(
+                      onPressed: _hitProtein,
+                      icon: const Icon(Icons.fitness_center, size: 18),
+                      label: Text(hitProteinLabel),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                ],
                 Row(
                   children: [
                     Expanded(

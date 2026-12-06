@@ -34,6 +34,14 @@ class Food {
     return type == FoodType.canister ? 'can' : 'unit';
   }
 
+  /// Share of this food's calories that come from protein (4 kcal per gram),
+  /// 0–100. Higher = leaner. Null when kcal is 0. Capped at 100 because label
+  /// rounding can push very lean foods slightly over.
+  double? get proteinPercent {
+    if (kcal <= 0) return null;
+    return (protein * 4 / kcal * 100).clamp(0, 100).toDouble();
+  }
+
   /// Unit label matched to [count]: "1 scoop", "2 scoops", "0.5 scoops".
   String unitLabelFor(double count) {
     final label = effectiveUnitLabel;
